@@ -4,9 +4,7 @@ Upload a sales spreadsheet, see which rows have problems and get a dashboard wit
 
 ![Dashboard with revenue, orders, average order and two charts](docs/dashboard.jpg)
 
-## Why
-
-Small businesses often keep their sales in spreadsheets filled in by hand. One wrong date or repeated order is enough to make the totals wrong. This app checks every row first and shows exactly where each problem is.
+> **This is a demo project.** Its purpose is to show this tech stack working together, from reading files to the final report. It is not a commercial product, and the sample data is fictional.
 
 ## Features
 
@@ -16,6 +14,7 @@ Small businesses often keep their sales in spreadsheets filled in by hand. One w
 - Understands day-first and month-first dates, and amounts like `1,234.50` and `1.234,50`
 - Shows revenue, orders, average order, and revenue by month and by category
 - Exports an Excel file (summary, valid sales and problems) and a PDF
+- Works in English and Portuguese: it follows the browser language, and you can switch at any time
 - Keeps nothing: files are read in memory and never stored
 
 ## Tech stack
@@ -61,6 +60,7 @@ pytest
 | `backend/summary.py` | Calculates the dashboard numbers |
 | `backend/reports.py` | Builds the Excel and PDF reports |
 | `backend/main.py` | HTTP API |
+| `frontend/src/i18n.ts` | English and Portuguese texts |
 | `frontend/src` | Upload, column matching, review and dashboard screens |
 
 Some decisions:
