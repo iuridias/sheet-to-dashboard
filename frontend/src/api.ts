@@ -1,3 +1,5 @@
+import { TEXTS, type ErrorCode, type Language } from "./i18n";
+
 export const FIELDS = ["date", "order_id", "category", "amount"] as const;
 export type Field = (typeof FIELDS)[number];
 export type Mapping = Partial<Record<Field, number>>;
@@ -19,6 +21,8 @@ export interface Summary {
   months: Point[];
   months_hidden: number;
   categories: Point[];
+  other_categories: number;
+  other_revenue: number;
 }
 
 interface Base {
@@ -42,10 +46,19 @@ export interface Ready extends Base {
 
 export type Analysis = NeedsMapping | Ready;
 
+/** An error that the screens show in the current language. */
+export class AppError extends Error {
+  constructor(readonly code: ErrorCode) {
+    super(code);
+  }
+}
+
+export const errorCode = (error: unknown): ErrorCode => (error instanceof AppError ? error.code : "unknown");
+
 const MAX_BYTES = 4 * 1024 * 1024;
 
 async function post(path: string, file: File, fields: Record<string, string | undefined>): Promise<Response> {
-  if (file.size > MAX_BYTES) throw new Error("The file is larger than 4 MB.");
+  if (file.size > MAX_BYTES) throw new AppError("file_too_large");
   const body = new FormData();
   body.append("file", file);
   for (const [name, value] of Object.entries(fields)) if (value) body.append(name, value);
@@ -54,11 +67,11 @@ async function post(path: string, file: File, fields: Record<string, string | un
   try {
     response = await fetch(path, { method: "POST", body });
   } catch {
-    throw new Error("Could not reach the server. Check your connection and try again.");
+    throw new AppError("offline");
   }
   if (!response.ok) {
-    const detail = await response.json().then((data) => data.detail, () => null);
-    throw new Error(typeof detail === "string" ? detail : "Something went wrong. Try again.");
+    const code = await response.json().then((data) => data.detail?.code, () => null);
+    throw new AppError(typeof code === "string" && code in TEXTS.en.errors ? (code as ErrorCode) : "unknown");
   }
   return response;
 }
@@ -71,23 +84,30 @@ export async function analyze(file: File, mapping?: Mapping, dateOrder?: DateOrd
   return response.json();
 }
 
-export async function downloadReport(file: File, analysis: Ready, format: "xlsx" | "pdf", currency: Currency) {
+export async function downloadReport(
+  file: File,
+  analysis: Ready,
+  format: "xlsx" | "pdf",
+  currency: Currency,
+  language: Language,
+) {
   const response = await post("/api/report", file, {
     mapping: JSON.stringify(analysis.mapping),
     date_order: analysis.date_order,
     format,
     currency,
+    language,
   });
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement("a");
   link.href = url;
-  link.download = `sales-report.${format}`;
+  link.download = `${TEXTS[language].report}.${format}`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export async function fetchSample(): Promise<File> {
-  const response = await fetch("/sample-sales.xlsx").catch(() => null);
-  if (!response?.ok) throw new Error("Could not load the sample. Try again.");
-  return new File([await response.blob()], "sample-sales.xlsx");
+export async function fetchSample(name: string): Promise<File> {
+  const response = await fetch(`/${name}`).catch(() => null);
+  if (!response?.ok) throw new AppError("sample");
+  return new File([await response.blob()], name);
 }

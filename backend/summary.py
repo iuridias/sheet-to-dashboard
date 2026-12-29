@@ -25,6 +25,8 @@ class Summary(TypedDict):
     months: list[Point]
     months_hidden: int
     categories: list[Point]
+    other_categories: int
+    other_revenue: float
 
 
 def money(value: Decimal) -> float:
@@ -62,8 +64,6 @@ def summarize(sales: list[Sale]) -> Summary | None:
         for row in by_category.head(MAX_CATEGORIES).itertuples()
     ]
     rest = by_category["amount"].iloc[MAX_CATEGORIES:]
-    if len(rest):
-        categories.append({"label": f"{len(rest)} more", "revenue": money(sum(rest, Decimal(0)))})
 
     return {
         "revenue": money(total),
@@ -74,4 +74,6 @@ def summarize(sales: list[Sale]) -> Summary | None:
         "months": [{"label": m, "revenue": money(by_month.get(m, Decimal(0)))} for m in shown],
         "months_hidden": len(every_month) - len(shown),
         "categories": categories,
+        "other_categories": len(rest),
+        "other_revenue": money(sum(rest, Decimal(0))),
     }

@@ -1,21 +1,28 @@
 import { useEffect, useRef, useState } from "react";
-import { analyze, fetchSample, type Analysis, type DateOrder, type Mapping } from "./api";
+import { analyze, errorCode, fetchSample, type Analysis, type DateOrder, type Mapping } from "./api";
 import { Dashboard } from "./Dashboard";
+import { detectLanguage, saveLanguage, TEXTS, TextsContext, type ErrorCode, type Language } from "./i18n";
 import { MappingStep } from "./MappingStep";
 import { ReviewStep } from "./ReviewStep";
 import { UploadStep } from "./UploadStep";
 
 export function App() {
+  const [language, setLanguage] = useState(detectLanguage);
+  const t = TEXTS[language];
+  useEffect(() => {
+    document.documentElement.lang = t.locale;
+  }, [t]);
+
   const [file, setFile] = useState<File | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [reviewed, setReviewed] = useState(false);
   const [choosingColumns, setChoosingColumns] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<ErrorCode | null>(null);
 
   async function run(getFile: () => File | Promise<File>, mapping?: Mapping, dateOrder?: DateOrder) {
     setBusy(true);
-    setError("");
+    setError(null);
     try {
       const next = await getFile();
       const result = await analyze(next, mapping, dateOrder);
@@ -24,7 +31,7 @@ export function App() {
       setChoosingColumns(false);
       setReviewed(false);
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "Something went wrong. Try again.");
+      setError(errorCode(problem));
     } finally {
       setBusy(false);
     }
@@ -35,7 +42,7 @@ export function App() {
     setAnalysis(null);
     setReviewed(false);
     setChoosingColumns(false);
-    setError("");
+    setError(null);
   }
 
   const step = !file || !analysis
@@ -55,15 +62,29 @@ export function App() {
   }, [step]);
 
   return (
-    <>
+    <TextsContext value={t}>
       <header className="top">
-        <span className="brand"><img src="/icon.svg" alt="" width="24" height="24" /> Sheet to Dashboard</span>
-        {step !== "upload" && <button onClick={restart}>New file</button>}
+        <span className="brand"><img src="/icon.svg" alt="" width="24" height="24" /> <span>Sheet to Dashboard</span></span>
+        <span className="actions">
+          <select
+            aria-label="Language / Idioma"
+            value={language}
+            onChange={(event) => {
+              const next = event.target.value as Language;
+              setLanguage(next);
+              saveLanguage(next);
+            }}
+          >
+            <option value="en" lang="en">English</option>
+            <option value="pt" lang="pt-BR">Português</option>
+          </select>
+          {step !== "upload" && <button onClick={restart}>{t.newFile}</button>}
+        </span>
       </header>
       <main ref={main} aria-busy={busy}>
-        <p className="error" role="alert">{error}</p>
+        <p className="error" role="alert">{error && t.errors[error]}</p>
         {step === "upload" && (
-          <UploadStep busy={busy} onFile={(next) => run(() => next)} onSample={() => run(fetchSample)} />
+          <UploadStep busy={busy} onFile={(next) => run(() => next)} onSample={() => run(() => fetchSample(t.sample))} />
         )}
         {step === "columns" && file && analysis && (
           <MappingStep analysis={analysis} busy={busy} onSubmit={(mapping) => run(() => file, mapping)} />
@@ -79,9 +100,15 @@ export function App() {
           />
         )}
         {step === "dashboard" && file && analysis?.status === "ready" && analysis.summary && (
-          <Dashboard file={file} analysis={analysis} summary={analysis.summary} onBack={() => setReviewed(false)} />
+          <Dashboard
+            file={file}
+            analysis={analysis}
+            summary={analysis.summary}
+            language={language}
+            onBack={() => setReviewed(false)}
+          />
         )}
       </main>
-    </>
+    </TextsContext>
   );
 }

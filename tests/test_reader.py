@@ -40,7 +40,7 @@ def test_short_and_long_rows_fit_the_header():
 
 
 def test_unnamed_column_gets_a_name():
-    assert read_table("a.csv", b"A,,C\n1,2,3")[0] == ["A", "Column 2", "C"]
+    assert read_table("a.csv", b"A,,C\n1,2,3")[0] == ["A", "#2", "C"]
 
 
 @pytest.mark.parametrize(

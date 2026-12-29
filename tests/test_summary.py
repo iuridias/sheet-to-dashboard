@@ -35,7 +35,8 @@ def test_only_the_last_24_months_are_shown():
 def test_categories_ignore_case_and_group_the_small_ones():
     sales = [sale("2026-01-01", f"C{i}", str(100 - i)) for i in range(9)]
     sales.append(sale("2026-01-01", "c0", "1"))
-    categories = summarize(sales)["categories"]
+    summary = summarize(sales)
+    categories = summary["categories"]
     assert categories[0] == {"label": "C0", "revenue": 101.0}
-    assert categories[-1] == {"label": "2 more", "revenue": 185.0}
-    assert len(categories) == 8
+    assert len(categories) == 7
+    assert (summary["other_categories"], summary["other_revenue"]) == (2, 185.0)

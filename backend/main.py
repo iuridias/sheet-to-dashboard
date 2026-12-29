@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 from fastapi import FastAPI, File, Form, HTTPException, Response, UploadFile
 
 from .reader import MAX_FILE_BYTES, FileError, read_table
-from .reports import build_pdf, build_xlsx
+from .reports import TEXTS, build_pdf, build_xlsx
 from .summary import summarize
 from .validation import FIELDS, DateOrder, Mapping, Result, guess_mapping, validate
 
@@ -21,12 +21,16 @@ MappingText = Annotated[str | None, Form()]
 DateOrderChoice = Annotated[DateOrder | None, Form()]
 
 
+def _error(code: str, message: str) -> HTTPException:
+    return HTTPException(422, {"code": code, "message": message})
+
+
 def _open(file: UploadFile):
     try:
         # One extra byte is enough to know that the limit was passed.
         return read_table(file.filename or "", file.file.read(MAX_FILE_BYTES + 1))
     except FileError as error:
-        raise HTTPException(422, str(error)) from error
+        raise _error(error.code, str(error)) from error
 
 
 def _parse_mapping(text: str, columns: int) -> Mapping:
@@ -41,7 +45,7 @@ def _parse_mapping(text: str, columns: int) -> Mapping:
         and len(set(mapping.values())) == len(FIELDS)
     )
     if not valid:
-        raise HTTPException(422, "Choose a different column for each field.")
+        raise _error("bad_mapping", "Choose a different column for each field.")
     return mapping
 
 
@@ -77,20 +81,21 @@ def report(
     format: Annotated[Literal["xlsx", "pdf"], Form()],
     date_order: DateOrderChoice = None,
     currency: Annotated[Literal["USD", "BRL", "EUR"], Form()] = "USD",
+    language: Annotated[Literal["en", "pt"], Form()] = "en",
 ) -> Response:
     header, rows = _open(file)
     result = validate(header, rows, _parse_mapping(mapping, len(header)), date_order)
     summary = summarize(result.sales)
     if summary is None:
-        raise HTTPException(422, "There are no valid rows to report.")
+        raise _error("no_valid_rows", "There are no valid rows to report.")
     if format == "pdf":
-        content = build_pdf(summary, len(rows) - len(result.sales), currency)
+        content = build_pdf(summary, len(rows) - len(result.sales), currency, TEXTS[language])
         media_type = "application/pdf"
     else:
-        content = build_xlsx(summary, result.sales, result.problems, currency)
+        content = build_xlsx(summary, result.sales, result.problems, currency, TEXTS[language])
         media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     return Response(
         content,
         media_type=media_type,
-        headers={"Content-Disposition": f'attachment; filename="sales-report.{format}"'},
+        headers={"Content-Disposition": f'attachment; filename="{TEXTS[language].file_name}.{format}"'},
     )

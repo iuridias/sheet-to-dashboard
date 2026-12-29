@@ -57,8 +57,8 @@ dd { margin: 0; font-size: 1.625rem; font-weight: 600; overflow-wrap: anywhere; 
 .charts .card { min-width: 0; }
 .fill { display: block; background: var(--bar); border-radius: 4px; }
 .scroll { overflow-x: auto; }
-.columns { display: flex; gap: .5rem; list-style: none; padding: 0; margin: 0; }
-.columns li { flex: 1 0 3.25rem; text-align: center; font-size: .8125rem; }
+.columns { display: flex; gap: .25rem; list-style: none; padding: 0; margin: 0; }
+.columns li { flex: 1 0 3.75rem; text-align: center; font-size: .8125rem; }
 .columns .muted { font-size: .8125rem; }
 .track { display: flex; flex-direction: column; justify-content: flex-end; height: 14rem; }
 .columns .fill { width: 70%; max-width: 4rem; margin: .125rem auto .25rem; }
@@ -66,3 +66,8 @@ dd { margin: 0; font-size: 1.625rem; font-weight: 600; overflow-wrap: anywhere; 
 .bars li { display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem; font-size: .9375rem; }
 .bars li span:first-child { overflow-wrap: anywhere; }
 .bars .fill { grid-column: 1 / -1; height: .625rem; }
+@media (max-width: 30rem) {
+  /* The icon stays; the name is still there for screen readers. */
+  .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .top .actions { flex-wrap: nowrap; }
+}

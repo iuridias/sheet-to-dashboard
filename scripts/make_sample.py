@@ -1,4 +1,4 @@
-"""Creates the fictional spreadsheet used by the "Try with sample data" button."""
+"""Creates the fictional spreadsheets used by the "Try with sample data" button."""
 
 import random
 from datetime import date, timedelta
@@ -21,18 +21,27 @@ for i, row in enumerate(rows):
     row[1] = f"A-{1001 + i}"
 
 for index in (35, 120, 260, 341, 480):
-    rows[index][0] = random.choice(["31/02/2026", "2026-13-05", "pending"])
+    rows[index][0] = random.choice(["31/02/2026", "2026-13-05", "?"])
 for index in (82, 199, 305, 450):
     rows[index][3] = None
 for index in (207, 330, 402):
     rows[index][1] = rows[index - 9][1]
 
-workbook = Workbook()
-sheet = workbook.active
-sheet.title = "Sales"
-sheet.append(["Date", "Order ID", "Category", "Amount"])
-for row in rows:
-    sheet.append(row)
-for letter in "ABCD":
-    sheet.column_dimensions[letter].width = 16
-workbook.save(Path(__file__).parent.parent / "frontend/public/sample-sales.xlsx")
+PORTUGUESE = {"Apparel": "Roupas", "Shoes": "Calçados", "Accessories": "Acessórios", "Home": "Casa"}
+PUBLIC = Path(__file__).parent.parent / "frontend/public"
+
+
+def save(name: str, title: str, header: list[str], translate: dict[str, str]) -> None:
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = title
+    sheet.append(header)
+    for day, order, category, amount in rows:
+        sheet.append([day, order, translate.get(category, category), amount])
+    for letter in "ABCD":
+        sheet.column_dimensions[letter].width = 16
+    workbook.save(PUBLIC / name)
+
+
+save("sample-sales.xlsx", "Sales", ["Date", "Order ID", "Category", "Amount"], {})
+save("vendas-exemplo.xlsx", "Vendas", ["Data", "Pedido", "Categoria", "Valor"], PORTUGUESE)
