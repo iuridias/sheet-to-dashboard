@@ -2,6 +2,8 @@
 
 Upload a sales spreadsheet, see which rows have problems and get a dashboard with Excel and PDF reports.
 
+**[Open the live demo](https://sheet-to-dashboard.vercel.app)** and click "Try with sample data".
+
 ![Dashboard with revenue, orders, average order and two charts](docs/dashboard.jpg)
 
 > **This is a demo project.** Its purpose is to show this tech stack working together, from reading files to the final report. It is not a commercial product, and the sample data is fictional.
